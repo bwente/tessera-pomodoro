@@ -2,8 +2,8 @@
 # in Tessera's own look. The timer lives in the plugin (not in a tile), so it keeps running while the page changes,
 # and Home Assistant sees its phase through two entities of plugin.yaml. Every field: docs/MANIFEST.md.
 id: pomodoro
-version: 0.1.1
-api: "0.18"
+version: 0.2.0
+api: "0.29"
 icon: timer-outline
 maintainer: bwente
 license: MIT
@@ -21,8 +21,9 @@ tiles:
     name: tile_name
     icon: timer-outline
     sizes: { min: 1x1, max: 4x2 }
-    # About sixteen LVGL objects (four labels, the bar and its fill, eight dots, three keys with their icons).
-    memory: 2000
+    # About nineteen LVGL objects (five labels, the bar and its fill, eight dots, two dots of the time, three keys
+    # with their icons).
+    memory: 2300
     example: tile_example
 
 cards:

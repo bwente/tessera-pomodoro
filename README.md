@@ -1,5 +1,7 @@
 # Pomodoro
 
+> Needs Tessera 0.4.111 (screen firmware 0.70.0) or newer. Update a screen's firmware before adding the plugin.
+
 A focus timer that runs on the screen itself: work for 25 minutes, take a 5-minute break, and after four rounds a
 15-minute one. It looks like the rest of Tessera, in light and dark mode, on every screen from the 2.8-inch CYD to
 the 10-inch Guition.
@@ -22,6 +24,7 @@ the 10-inch Guition.
 - **Time is up:** a popup says so, with a key to start what comes next. With **Auto start** on, the next phase starts
   by itself.
 - **The card** (a tap on the top row, or Settings, Plugins, Pomodoro, Open the timer) shows the timer large, with the same keys.
+- **The colour:** while the time runs, the card is red for focus and green for a break.
 - **The dots** at the top right are the rounds of the set; a done focus turns red.
 
 ## In Home Assistant

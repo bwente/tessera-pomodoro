@@ -7,6 +7,7 @@
 
 namespace esphome::pomodoro {
 
+using tessera::CardColor;
 using tessera::Font;
 using tessera::Tone;
 namespace ui = tessera::ui;
@@ -51,7 +52,9 @@ class Face {
   enum Key { NONE = -1, TOGGLE = 0, SKIP = 1, RESET = 2 };
 
   // `key` is the size of a key, 0 for a face without keys.
-  void make(lv_obj_t *parent, int width, int height, int key) {
+  // `colours`: the face is a tile's, and colours its card while the time runs (a card of the plugin has none).
+  void make(lv_obj_t *parent, int width, int height, int key, bool colours = false) {
+    colours_ = colours;
     width_ = width;
     height_ = height;
     const bool large = ui::large();
@@ -118,24 +121,61 @@ class Face {
     lv_obj_set_style_radius(bar_, LV_RADIUS_CIRCLE, 0);
     lv_obj_add_flag(bar_, LV_OBJ_FLAG_HIDDEN);
 
-    // The time: the largest of the screen's fonts that "00:00" fits in, between the title and the bar.
+    // The time, as large as the room between the title and the bar takes it. First the clocks' own digits (the
+    // bedside clock's and the flip clock's, plugin API 0.29), "24:59" in one label. Those are made for a whole page,
+    // so on most tiles the climate card's digits come next: they have no colon, so the minutes and the seconds are two
+    // labels with two dots between them. Then the card's big number, and smaller faces for the smallest tiles.
     time_top_ = title + gap_ / 2;
+    split_ = false;
     Font face = Font::TITLE;
-    for (Font f : {Font::VALUE, Font::HEADLINE, Font::TITLE})
-      if (ui::text_width("00:00", f) <= width_ && ui::line_height(f) <= room) {
-        face = f;
-        break;
+    for (Font f : {Font::DIGITS_PAGE, Font::DIGITS_LARGE, Font::DIGITS, Font::VALUE, Font::HEADLINE, Font::TITLE}) {
+      if (ui::line_height(f) > room) continue;
+      if (f == Font::DIGITS) {
+        if (!ui::covers("0123456789", f)) continue;
+        const int lh = ui::line_height(f), dot = std::max(2, lh / 11);
+        if (2 * ui::text_width("00", f) + 3 * dot > width_) continue;
+        split_ = true;
+        dot_size_ = dot;
+      } else if (!ui::covers("00:00", f) || ui::text_width("00:00", f) > width_) {
+        continue;
       }
-    time_ = ui::label(parent, face, theme::INK);
+      face = f;
+      break;
+    }
+    time_font_ = face;
     const int h = ui::line_height(face);
-    lv_obj_set_size(time_, width_, h);
-    lv_obj_set_pos(time_, 0, time_top_ + std::max(0, (room - h) / 2));
+    time_y_ = time_top_ + std::max(0, (room - h) / 2);
+    time_h_ = h;
+    time_ = ui::label(parent, face, theme::INK);
+    lv_obj_set_size(time_, split_ ? ui::text_width("00", face) + 2 : width_, h);
+    lv_obj_set_pos(time_, 0, time_y_);
+    if (split_) {
+      seconds_ = ui::label(parent, face, theme::INK);
+      lv_obj_set_size(seconds_, ui::text_width("00", face) + 2, h);
+      for (auto *&d : colon_) {
+        d = ui::block(parent, theme::INK);
+        lv_obj_set_size(d, dot_size_, dot_size_);
+        lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
+      }
+    }
   }
 
   void paint(const Pomodoro &p) {
     const Phase phase = p.phase();
+    // While the time runs, a tile's card is red for focus and green for a break, the colours a person can give any
+    // tile; paused or waiting, it is the card the person chose. On a coloured card the bar, the dots and the second
+    // line are drawn from its ink, as Tessera's own tiles do.
+    bool tinted = false;
+    if (colours_) {
+      const CardColor colour = !p.running() ? CardColor::NONE : phase == Phase::FOCUS ? CardColor::RED : CardColor::GREEN;
+      ui::set_card_color(colour);
+      tinted = colour != CardColor::NONE;
+    }
+    const lv_color_t soft = lv_color_mix(ui::color(theme::INK), ui::card_color(), 48);
+    fill(track_, tinted ? soft : ui::color(theme::TRACK), track_colour_, track_known_);
+    ui::set_color(status_, tinted ? theme::SLATE : theme::MUTED);
     ui::set_text(phase_, p.text(phase_key(phase)));
-    ui::set_text(time_, clock_of(p.left_seconds()));
+    paint_time(p.left_seconds());
 
     // What happens: the round while it focuses, what comes next in a break, Paused, or what a tap does.
     std::string line;
@@ -167,7 +207,8 @@ class Face {
       }
       lv_obj_set_width(phase_, std::max(1, width_ - (dots ? dots_w + gap_ : 0)));
     }
-    const lv_color_t done = ui::tone_color(Tone::ALERT, theme::ACCENT), open = ui::color(theme::TRACK);
+    const lv_color_t done = tinted ? ui::color(theme::INK) : ui::tone_color(Tone::ALERT, theme::ACCENT);
+    const lv_color_t open = tinted ? soft : ui::color(theme::TRACK);
     for (int i = 0; i < count; ++i) fill(dots_[i], i < p.done() ? done : open, dot_colour_[i], dot_known_[i]);
 
     // The bar: how far the phase is, in its colour while it runs and grey while it is paused.
@@ -183,8 +224,10 @@ class Face {
         lv_obj_set_width(bar_, std::max(w, bar_h_));
       }
     }
-    fill(bar_, p.running() ? ui::tone_color(tone_of(phase), theme::ACCENT) : ui::color(theme::MUTED), bar_colour_,
-         bar_known_);
+    const lv_color_t bar = tinted        ? ui::color(theme::INK)
+                           : p.running() ? ui::tone_color(tone_of(phase), theme::ACCENT)
+                                         : ui::color(theme::MUTED);
+    fill(bar_, bar, bar_colour_, bar_known_);
 
     if (keys_[TOGGLE]) ui::set_text(icons_[TOGGLE], p.running() ? ICON_PAUSE : ICON_PLAY);
   }
@@ -192,6 +235,9 @@ class Face {
   void restyle(const Pomodoro &p) {
     ui::set_color(phase_, theme::INK);
     ui::set_color(time_, theme::INK);
+    if (seconds_) ui::set_color(seconds_, theme::INK);
+    for (auto *d : colon_)
+      if (d) lv_obj_set_style_bg_color(d, ui::color(theme::INK), 0);
     ui::set_color(status_, theme::MUTED);
     lv_obj_set_style_bg_color(track_, ui::color(theme::TRACK), 0);
     for (int i = 0; i < KEYS; ++i) {
@@ -200,7 +246,7 @@ class Face {
       ui::set_color(icons_[i], i == TOGGLE ? theme::ON_ACCENT : theme::INK);
     }
     for (bool &k : dot_known_) k = false;
-    bar_known_ = false;
+    bar_known_ = track_known_ = false;
     paint(p);
   }
 
@@ -219,12 +265,39 @@ class Face {
   }
 
  private:
+  // "24:59": in one label, or in the split look the minutes, the two dots and the seconds, placed from the width of
+  // the minutes (one digit for a break of 5 minutes, two for a focus) only when that changes.
+  void paint_time(uint32_t left) {
+    if (!split_) {
+      ui::set_text(time_, clock_of(left));
+      return;
+    }
+    char minutes[6], seconds[4];
+    snprintf(minutes, sizeof(minutes), "%u", static_cast<unsigned>(left / 60));
+    snprintf(seconds, sizeof(seconds), "%02u", static_cast<unsigned>(left % 60));
+    ui::set_text(time_, minutes);
+    ui::set_text(seconds_, seconds);
+    const int w = ui::text_width(minutes, time_font_);
+    if (w == minutes_w_) return;
+    minutes_w_ = w;
+    lv_obj_set_width(time_, w + 2);
+    // The dots stand where a colon's would: about the middle of the digits, which fill the lower part of the line.
+    const int x = w + dot_size_;
+    lv_obj_set_pos(colon_[0], x, time_y_ + time_h_ * 40 / 100 - dot_size_ / 2);
+    lv_obj_set_pos(colon_[1], x, time_y_ + time_h_ * 70 / 100 - dot_size_ / 2);
+    lv_obj_set_pos(seconds_, x + 2 * dot_size_, time_y_);
+  }
+
   int width_ = 0, height_ = 0, gap_ = 0, title_ = 0, time_top_ = 0, key_ = 0, key_y_ = 0;
+  int time_y_ = 0, time_h_ = 0, dot_size_ = 0, minutes_w_ = -1;
+  bool split_ = false;
+  Font time_font_ = Font::TITLE;
+  lv_obj_t *seconds_{}, *colon_[2] = {};
   int dot_ = 0, dot_gap_ = 0, bar_h_ = 0, shown_dots_ = -1, bar_w_ = -1;
   int key_x_[KEYS] = {};
-  bool show_status_ = true, dots_on_ = false, bar_known_ = false;
+  bool show_status_ = true, dots_on_ = false, bar_known_ = false, track_known_ = false, colours_ = false;
   bool dot_known_[DOTS] = {};
-  lv_color_t dot_colour_[DOTS] = {}, bar_colour_ = {};
+  lv_color_t dot_colour_[DOTS] = {}, bar_colour_ = {}, track_colour_ = {};
   lv_obj_t *phase_{}, *time_{}, *status_{}, *track_{}, *bar_{};
   lv_obj_t *dots_[DOTS] = {}, *keys_[KEYS] = {}, *icons_[KEYS] = {};
 };
@@ -248,7 +321,7 @@ class TimerTile : public tessera::Tile {
       if (want >= ui::mm(7) && 3 * want + 3 * ui::px(8) <= c.width * 3 / 5) key = want;
     }
     tile_ = c.tile;
-    face_.make(c.parent, c.width, c.height, key);
+    face_.make(c.parent, c.width, c.height, key, true);
   }
   void on_tick(uint32_t) override { face_.paint(*plugin_); }
   void on_theme() override { face_.restyle(*plugin_); }

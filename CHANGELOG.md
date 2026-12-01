@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 - 2026-12-01
+- The time in the large digits of Tessera's clocks, as large as the tile takes it.
+- While the time runs, the tile's card is red for focus and green for a break.
+- Needs a screen with Tessera's firmware 0.70.0 (Tessera 0.4.111) or newer: update the screen first.
+
 ## 0.1.1 - 2026-12-01
 - A tap on the tile's top row (Focus and the dots) opens the timer card, with Start, Skip and Reset: every tile size
   can start over now, the smallest too.
