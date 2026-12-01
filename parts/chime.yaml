@@ -1,0 +1,15 @@
+# The part "Chime": a soft chime on the screen's speaker (ts_speaker, the feature speaker) when a phase ends, and a
+# setting to turn it off. Offered and built only on a screen that has a speaker; the chime follows the screen's volume.
+switch:
+  - platform: template
+    id: pomodoro_chime_on
+    name: "Pomodoro chime"
+    icon: mdi:bell-ring-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+pomodoro_chime:
+  pomodoro: pomodoro_plugin
+  speaker: ts_speaker
+  chime_on: pomodoro_chime_on

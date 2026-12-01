@@ -1,0 +1,93 @@
+# What a screen gets when it takes this plugin: the timer, its settings (kept on the screen, shown in Home Assistant,
+# in the editor and on the screen's settings page) and two entities that tell Home Assistant what the timer does.
+
+number:
+  - platform: template
+    id: pomodoro_focus_minutes
+    name: "Pomodoro focus"
+    icon: mdi:timer-outline
+    unit_of_measurement: min
+    optimistic: true
+    min_value: 1
+    max_value: 90
+    step: 1
+    initial_value: 25
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: pomodoro_short_minutes
+    name: "Pomodoro short break"
+    icon: mdi:coffee-outline
+    unit_of_measurement: min
+    optimistic: true
+    min_value: 1
+    max_value: 30
+    step: 1
+    initial_value: 5
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: pomodoro_long_minutes
+    name: "Pomodoro long break"
+    icon: mdi:sofa-outline
+    unit_of_measurement: min
+    optimistic: true
+    min_value: 1
+    max_value: 60
+    step: 1
+    initial_value: 15
+    restore_value: true
+    entity_category: config
+  - platform: template
+    id: pomodoro_rounds_count
+    name: "Pomodoro rounds"
+    icon: mdi:counter
+    optimistic: true
+    min_value: 2
+    max_value: 8
+    step: 1
+    initial_value: 4
+    restore_value: true
+    entity_category: config
+
+switch:
+  - platform: template
+    id: pomodoro_auto_start_on
+    name: "Pomodoro auto start"
+    icon: mdi:play-circle-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    entity_category: config
+  - platform: template
+    id: pomodoro_popup_on
+    name: "Pomodoro popup"
+    icon: mdi:message-alert-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+
+# What the timer does, for automations in Home Assistant (a light that turns red while you focus): the phase is
+# idle, focus, short_break or long_break, and Running is on while the time counts down.
+text_sensor:
+  - platform: template
+    id: pomodoro_phase
+    name: "Pomodoro phase"
+    icon: mdi:timer-outline
+    update_interval: never
+
+binary_sensor:
+  - platform: template
+    id: pomodoro_running
+    name: "Pomodoro running"
+    icon: mdi:timer-play-outline
+
+pomodoro:
+  id: pomodoro_plugin
+  focus: pomodoro_focus_minutes
+  short_break: pomodoro_short_minutes
+  long_break: pomodoro_long_minutes
+  rounds: pomodoro_rounds_count
+  auto_start: pomodoro_auto_start_on
+  popup: pomodoro_popup_on
+  phase: pomodoro_phase
+  running: pomodoro_running

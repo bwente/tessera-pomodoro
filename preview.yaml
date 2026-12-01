@@ -1,0 +1,10 @@
+# What tools/preview.py shows (docs/PREVIEW.md). The timer starts idle, so every tile shows a focus of 25:00.
+tiles:
+  - tile: timer
+    name: Pomodoro
+    sizes: [2x1, 2x2]
+  - tile: timer
+    name: Pomodoro
+    sizes: [1x1]
+cards:
+  - { card: timer }
