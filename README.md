@@ -16,10 +16,12 @@ the 10-inch Guition.
 ## Using it
 
 - **Tap the tile** to start, tap again to pause.
+- **Tap the top row** (Focus and the dots) to open the timer card, with Start, Skip and Reset. It works on every tile
+  size, the smallest too.
 - **Keys** on a wider tile: start or pause, skip to the next phase, and start over.
 - **Time is up:** a popup says so, with a key to start what comes next. With **Auto start** on, the next phase starts
   by itself.
-- **The card** (Settings, Plugins, Pomodoro, Open the timer) shows the timer large, with the same keys.
+- **The card** (a tap on the top row, or Settings, Plugins, Pomodoro, Open the timer) shows the timer large, with the same keys.
 - **The dots** at the top right are the rounds of the set; a done focus turns red.
 
 ## In Home Assistant

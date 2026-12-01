@@ -212,6 +212,11 @@ class Face {
     return NONE;
   }
   bool has_keys() const { return key_ > 0; }
+  // A tap on the top row: the phase's name and the dots (and the card's padding above them).
+  bool on_head(tessera::Point at) const {
+    if (at.x < 0 && at.y < 0) return false;  // the screen could not say where
+    return at.y < title_ + gap_ / 2;
+  }
 
  private:
   int width_ = 0, height_ = 0, gap_ = 0, title_ = 0, time_top_ = 0, key_ = 0, key_y_ = 0;
@@ -242,14 +247,21 @@ class TimerTile : public tessera::Tile {
       const int want = std::min(ui::mm(9), c.height / 3);
       if (want >= ui::mm(7) && 3 * want + 3 * ui::px(8) <= c.width * 3 / 5) key = want;
     }
+    tile_ = c.tile;
     face_.make(c.parent, c.width, c.height, key);
   }
   void on_tick(uint32_t) override { face_.paint(*plugin_); }
   void on_theme() override { face_.restyle(*plugin_); }
 
-  // One tap, one thing: a key does what it shows, a tap anywhere else starts or pauses.
+  // One tap, one thing: the top row (the phase and the dots) opens the card, with Start, Skip and Reset, as a hold
+  // opens the card of Tessera's own tiles; a key does what it shows; a tap anywhere else starts or pauses.
   void on_tap() override {
-    const Face::Key key = face_.key_at(tessera::tap_point());
+    const tessera::Point at = tessera::tap_point();
+    if (face_.on_head(at)) {
+      tessera::open_card(plugin_->plugin_id(), "timer", "", tile_);
+      return;
+    }
+    const Face::Key key = face_.key_at(at);
     press(plugin_, key == Face::NONE ? Face::TOGGLE : key);
     face_.paint(*plugin_);
   }
@@ -257,6 +269,7 @@ class TimerTile : public tessera::Tile {
  private:
   Pomodoro *plugin_;
   Face face_;
+  int tile_ = -1;
 };
 
 // ---- The card: the timer large, with its keys ----

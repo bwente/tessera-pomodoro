@@ -2,7 +2,7 @@
 # in Tessera's own look. The timer lives in the plugin (not in a tile), so it keeps running while the page changes,
 # and Home Assistant sees its phase through two entities of plugin.yaml. Every field: docs/MANIFEST.md.
 id: pomodoro
-version: 0.1.0
+version: 0.1.1
 api: "0.18"
 icon: timer-outline
 maintainer: bwente
@@ -15,8 +15,8 @@ boards: any
 flash_kb: 24
 
 tiles:
-  # The timer: the phase, the time left, the rounds as dots and a bar of how far it is. A tap starts or pauses it;
-  # a tile of two columns or more also has keys to skip to the next phase and to start over.
+  # The timer: the phase, the time left, the rounds as dots and a bar of how far it is. A tap starts or pauses it, a
+  # tap on its top row opens the card; a tile of two columns or more also has keys to skip and to start over.
   - id: timer
     name: tile_name
     icon: timer-outline
@@ -26,7 +26,7 @@ tiles:
     example: tile_example
 
 cards:
-  # The timer large, with its three keys, opened from the screen's settings page (Settings, Plugins, Pomodoro).
+  # The timer large, with its three keys: a tap on a tile's top row opens it, and so does the screen's settings page.
   - { id: timer, name: card_name }
 
 # The settings of plugin.yaml, also in the plugin's details on the screen's Plugins tab (their names as ids).
