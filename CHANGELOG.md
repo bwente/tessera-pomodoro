@@ -1,7 +1,7 @@
 # Changelog
 
 ## 0.2.0 - 2026-12-01
-- The time in the large digits of Tessera's clocks, as large as the tile takes it.
+- Bigger time: the large digits of Tessera's thermostat card, as large as the tile takes it.
 - While the time runs, the tile's card is red for focus and green for a break.
 - Needs a screen with Tessera's firmware 0.70.0 (Tessera 0.4.111) or newer: update the screen first.
 
