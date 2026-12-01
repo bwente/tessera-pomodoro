@@ -39,3 +39,5 @@ The screen's device gets two entities for automations, such as a light that turn
 - The timer lives on the screen. It keeps running while you change pages, but starts over when the screen restarts.
 - Each screen has a timer of its own.
 - It uses nothing outside the screen: no internet service.
+- Tried on a Guition 4-inch (ESP32-S3-4848S040) screen, and on the preview bench for the 2.8-inch CYD, the 4.3-inch
+  Waveshare and the 10.1-inch Guition. The chime part needs a screen with a speaker; it was not tried on one yet.
